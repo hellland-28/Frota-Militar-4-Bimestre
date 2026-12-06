@@ -26,7 +26,7 @@ function moeda($valor) {
 
 function buscarVeiculo($veiculos, $id) {
     foreach ($veiculos as $v) {
-        if ($v['id'] === (int)$id) {
+        if ((int)$v['id'] === (int)$id) {
             return $v;
         }
     }

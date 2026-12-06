@@ -13,10 +13,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $login = isset($_POST['login']) ? trim($_POST['login']) : '';
     $senha = isset($_POST['senha']) ? $_POST['senha'] : '';
 
-    // TEMPORÁRIO: usuário fixo para testar. A dupla troca pelo banco.
-    if ($login === 'admin' && $senha === '1234') {
+    require 'includes/conexao.php';
+
+    $stmt = $pdo->prepare('SELECT * FROM usuarios WHERE login = ?');
+    $stmt->execute([$login]);
+    $usuario = $stmt->fetch();
+
+    if ($usuario && password_verify($senha, $usuario['senha'])) {
         session_regenerate_id(true);
-        $_SESSION['usuario'] = 'Administrador';
+        $_SESSION['usuario'] = $usuario['nome'];
         header('Location: veiculos.php');
         exit;
     }
@@ -53,8 +58,6 @@ include 'includes/menu.php';
       <input type="password" id="senha" name="senha" required>
     </div>
 
-    <p class="troca">Ainda não tem conta? <a href="cadastro.php">Cadastre-se</a></p>
-    
     <button type="submit" class="botao">Entrar</button>
   </form>
 </div>

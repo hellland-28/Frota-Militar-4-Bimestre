@@ -5,8 +5,8 @@ Trabalho da disciplina de [nome da disciplina], com [nome do professor].
 Sistema web para controle de viaturas militares: cadastro de veículos, registro de manutenções e relatórios. Roda localmente, sem API e sem banco externo.
 
 **Integrantes**
-- [Nome] - interface (HTML, CSS e PHP das telas)
-- [Nome] - banco de dados e persistência (SQLite)
+- [Flavio] - interface (HTML, CSS e PHP das telas)
+- [André] - banco de dados e persistência (SQLite)
 
 ## Funcionalidades
 

@@ -1,24 +1,27 @@
 <?php
-require 'includes/auth.php';   
+require 'includes/auth.php';
 require 'includes/funcoes.php';
-require 'includes/dados_exemplo.php';
+require 'includes/conexao.php';
 
-// Se vier ?id= na URL, é edição: procura o veículo no array.
+// Se vier ?id= na URL, é edição: busca o veículo no banco.
 $v = null;
 if (isset($_GET['id'])) {
-    foreach ($veiculos as $item) {
-        if ($item['id'] === (int)$_GET['id']) {
-            $v = $item;
-        }
-    }
+    $stmt = $pdo->prepare('SELECT * FROM veiculos WHERE id = ?');
+    $stmt->execute([(int)$_GET['id']]);
+    $v = $stmt->fetch() ?: null;
 }
 $editando = ($v !== null);
 
+// Erro e dados digitados, deixados por veiculo_salvar.php quando a validação falha
+$erro   = isset($_SESSION['erro'])   ? $_SESSION['erro']   : '';
+$antigo = isset($_SESSION['antigo']) ? $_SESSION['antigo'] : null;
+unset($_SESSION['erro'], $_SESSION['antigo']);
+
 // Valores que aparecem nos campos (vazios no cadastro)
-$dados = $editando ? $v : [
+$dados = $antigo ? $antigo : ($editando ? $v : [
     'placa' => '', 'tipo' => '', 'modelo' => '',
     'ano' => '', 'unidade' => '', 'status' => 'Ativo',
-];
+]);
 
 $titulo = $editando ? 'Editar veículo' : 'Cadastrar veículo';
 $pagina = 'gestao';
@@ -35,6 +38,10 @@ include 'includes/menu.php';
     <?php endif; ?>
   </div>
 </div>
+
+<?php if ($erro): ?>
+  <div class="erro" role="alert"><?= h($erro) ?></div>
+<?php endif; ?>
 
 <form class="form-veiculo" method="post" action="veiculo_salvar.php">
   <input type="hidden" name="id" value="<?= $editando ? (int)$v['id'] : '' ?>">

@@ -1,22 +1,25 @@
 <?php
 require 'includes/auth.php';
 require 'includes/funcoes.php';
-require 'includes/dados_exemplo.php';
+require 'includes/conexao.php';
 
 $titulo = 'Manutenção';
 $pagina = 'manutencao';
 
+$veiculos = $pdo->query('SELECT * FROM veiculos ORDER BY placa')->fetchAll();
+
 // Filtro por veículo (0 = todos)
 $fVeiculo = isset($_GET['veiculo']) ? (int)$_GET['veiculo'] : 0;
 
-$filtradas = array_filter($manutencoes, function ($m) use ($fVeiculo) {
-    return $fVeiculo === 0 || $m['veiculo_id'] === $fVeiculo;
-});
-
 // Mais recentes primeiro (datas no formato AAAA-MM-DD ordenam como texto)
-usort($filtradas, function ($a, $b) {
-    return strcmp($b['data'], $a['data']);
-});
+if ($fVeiculo > 0) {
+    $stmt = $pdo->prepare('SELECT * FROM manutencoes WHERE veiculo_id = ? ORDER BY data DESC, id DESC');
+    $stmt->execute([$fVeiculo]);
+} else {
+    $stmt = $pdo->prepare('SELECT * FROM manutencoes ORDER BY data DESC, id DESC');
+    $stmt->execute();
+}
+$filtradas = $stmt->fetchAll();
 
 $total = array_sum(array_column($filtradas, 'custo'));
 
@@ -38,7 +41,7 @@ include 'includes/menu.php';
     <select id="veiculo" name="veiculo">
       <option value="0">Todos</option>
       <?php foreach ($veiculos as $v): ?>
-        <option value="<?= (int)$v['id'] ?>"<?= $v['id'] === $fVeiculo ? ' selected' : '' ?>>
+        <option value="<?= (int)$v['id'] ?>"<?= (int)$v['id'] === $fVeiculo ? ' selected' : '' ?>>
           <?= h($v['placa'] . ' - ' . $v['modelo']) ?>
         </option>
       <?php endforeach; ?>
