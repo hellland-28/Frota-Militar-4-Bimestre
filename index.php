@@ -1,10 +1,15 @@
 <?php
 require 'includes/auth.php';
 require 'includes/funcoes.php';
-require 'includes/dados_exemplo.php';
+require 'includes/conexao.php';
 
 $titulo = 'Início';
 $pagina = 'inicio';
+
+
+// ===== Dados do banco =====
+$veiculos    = $pdo->query('SELECT * FROM veiculos ORDER BY placa')->fetchAll();
+$manutencoes = $pdo->query('SELECT * FROM manutencoes ORDER BY data DESC, id DESC')->fetchAll();
 
 
 // ===== Indicadores =====

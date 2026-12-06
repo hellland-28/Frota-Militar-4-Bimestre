@@ -1,25 +1,30 @@
 <?php
 require 'includes/auth.php';
 require 'includes/funcoes.php';
-require 'includes/dados_exemplo.php';
+require 'includes/conexao.php';
 
-// Com ?id= é edição: procura a manutenção no array
+$veiculos = $pdo->query('SELECT * FROM veiculos ORDER BY placa')->fetchAll();
+
+// Com ?id= é edição: busca a manutenção no banco
 $m = null;
 if (isset($_GET['id'])) {
-    foreach ($manutencoes as $item) {
-        if ($item['id'] === (int)$_GET['id']) {
-            $m = $item;
-        }
-    }
+    $stmt = $pdo->prepare('SELECT * FROM manutencoes WHERE id = ?');
+    $stmt->execute([(int)$_GET['id']]);
+    $m = $stmt->fetch() ?: null;
 }
 $editando = ($m !== null);
 
-$dados = $editando ? $m : [
+// Erro e dados digitados, deixados por manutencao_salvar.php quando a validação falha
+$erro   = isset($_SESSION['erro'])   ? $_SESSION['erro']   : '';
+$antigo = isset($_SESSION['antigo']) ? $_SESSION['antigo'] : null;
+unset($_SESSION['erro'], $_SESSION['antigo']);
+
+$dados = $antigo ? $antigo : ($editando ? $m : [
     'veiculo_id' => 0,
     'data'       => date('Y-m-d'),   // hoje
     'descricao'  => '',
     'custo'      => '',
-];
+]);
 
 $titulo = $editando ? 'Editar manutenção' : 'Registrar manutenção';
 $pagina = 'manutencao';
@@ -34,6 +39,10 @@ include 'includes/menu.php';
   </div>
 </div>
 
+<?php if ($erro): ?>
+  <div class="erro" role="alert"><?= h($erro) ?></div>
+<?php endif; ?>
+
 <form class="form-veiculo" method="post" action="manutencao_salvar.php">
   <input type="hidden" name="id" value="<?= $editando ? (int)$m['id'] : '' ?>">
 
@@ -43,7 +52,7 @@ include 'includes/menu.php';
       <select id="veiculo_id" name="veiculo_id" required>
         <option value="">Selecione</option>
         <?php foreach ($veiculos as $v): ?>
-          <option value="<?= (int)$v['id'] ?>"<?= $v['id'] === (int)$dados['veiculo_id'] ? ' selected' : '' ?>>
+          <option value="<?= (int)$v['id'] ?>"<?= (int)$v['id'] === (int)$dados['veiculo_id'] ? ' selected' : '' ?>>
             <?= h($v['placa'] . ' - ' . $v['modelo']) ?>
           </option>
         <?php endforeach; ?>

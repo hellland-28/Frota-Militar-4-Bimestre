@@ -1,10 +1,13 @@
 <?php
 require 'includes/auth.php';
 require 'includes/funcoes.php';
-require 'includes/dados_exemplo.php';
+require 'includes/conexao.php';
 
 $titulo = 'Relatórios';
 $pagina = 'relatorio';
+
+// Todos os veículos (para o contador "X de Y")
+$veiculos = $pdo->query('SELECT * FROM veiculos ORDER BY placa')->fetchAll();
 
 
 // ===== Relatório 1: veículos com filtros =====
@@ -12,35 +15,44 @@ $fStatus  = isset($_GET['status'])  ? $_GET['status']  : '';
 $fTipo    = isset($_GET['tipo'])    ? $_GET['tipo']    : '';
 $fUnidade = isset($_GET['unidade']) ? $_GET['unidade'] : '';
 
-$filtrados = array_filter($veiculos, function ($v) use ($fStatus, $fTipo, $fUnidade) {
-    return ($fStatus === ''  || $v['status']  === $fStatus)
-        && ($fTipo === ''    || $v['tipo']    === $fTipo)
-        && ($fUnidade === '' || $v['unidade'] === $fUnidade);
-});
+$sql    = 'SELECT * FROM veiculos WHERE 1 = 1';
+$params = [];
+
+if ($fStatus !== '') {
+    $sql     .= ' AND status = ?';
+    $params[] = $fStatus;
+}
+if ($fTipo !== '') {
+    $sql     .= ' AND tipo = ?';
+    $params[] = $fTipo;
+}
+if ($fUnidade !== '') {
+    $sql     .= ' AND unidade = ?';
+    $params[] = $fUnidade;
+}
+$sql .= ' ORDER BY placa';
+
+$stmt = $pdo->prepare($sql);
+$stmt->execute($params);
+$filtrados = $stmt->fetchAll();
 
 
 // ===== Relatório 2: gasto de manutenção por veículo =====
+// O banco já agrupa e ordena do maior gasto para o menor.
+$linhas = $pdo->query('SELECT veiculo_id, COUNT(id) AS qtd, SUM(custo) AS total, MAX(data) AS ultima
+                       FROM manutencoes
+                       GROUP BY veiculo_id
+                       ORDER BY total DESC')->fetchAll();
+
+// Monta no formato que o HTML espera: [id_do_veiculo => ['qtd', 'total', 'ultima']]
 $gastos = [];
-foreach ($manutencoes as $m) {
-    $id = $m['veiculo_id'];
-
-    if (!isset($gastos[$id])) {
-        $gastos[$id] = ['qtd' => 0, 'total' => 0, 'ultima' => ''];
-    }
-
-    $gastos[$id]['qtd']++;
-    $gastos[$id]['total'] += $m['custo'];
-
-    if ($m['data'] > $gastos[$id]['ultima']) {
-        $gastos[$id]['ultima'] = $m['data'];
-    }
+foreach ($linhas as $l) {
+    $gastos[(int)$l['veiculo_id']] = [
+        'qtd'    => (int)$l['qtd'],
+        'total'  => (float)$l['total'],
+        'ultima' => $l['ultima'],
+    ];
 }
-
-
-// Do maior gasto para o menor (uasort mantém o id do veículo como chave)
-uasort($gastos, function ($a, $b) {
-    return $b['total'] <=> $a['total'];
-});
 
 $totalGeral = array_sum(array_column($gastos, 'total'));
 $maior      = $gastos ? max(array_column($gastos, 'total')) : 0;
@@ -157,7 +169,7 @@ include 'includes/menu.php';
             <td><?= dataBR($g['ultima']) ?></td>
             <td class="num"><?= moeda($g['total']) ?></td>
             <td class="col-barra">
-              <span class="barra" style="width: <?= round($g['total'] * 100 / $maior) ?>%"></span>
+              <span class="barra" style="width: <?= $maior > 0 ? round($g['total'] * 100 / $maior) : 0 ?>%"></span>
             </td>
           </tr>
         <?php endforeach; ?>
