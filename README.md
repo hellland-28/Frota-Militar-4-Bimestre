@@ -38,7 +38,7 @@ php -S localhost:8000
 
 4. Abra `http://localhost:8000` no navegador.
 
-**Login temporário** (enquanto o banco não está ligado): usuário `admin`, senha `1234`.
+**Login temporário** : usuário `admin`, senha `1234`.
 
 ## Estrutura
 
@@ -47,7 +47,6 @@ sgfm/
 ├── index.php              Início (resumo da frota)
 ├── login.php              Entrar
 ├── logout.php             Sair
-├── cadastro.php           Cadastro de usuário
 ├── veiculos.php           Gestão de veículos (lista)
 ├── veiculo_form.php       Cadastro e edição de veículo
 ├── manutencoes.php        Manutenções (lista)
